@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Get Free Brainrots In SAB</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, Arial, sans-serif; max-width: 980px; margin: 36px auto; padding: 0 16px; }
+    h1 { margin: 0 0 10px; }
+    .sub { color:#555; margin: 0 0 18px; }
+    .card { border: 1px solid #ddd; border-radius: 16px; padding: 18px; box-shadow: 0 1px 8px rgba(0,0,0,.03); }
+    label { display:block; margin-top: 12px; font-weight: 600; }
+    input, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 12px; }
+    textarea { resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+    button { margin-top: 16px; padding: 10px 14px; border: 0; border-radius: 12px; cursor:pointer; }
+    .note { color:#555; font-size: 14px; margin-top: 10px; }
+    .ok { margin-top: 12px; padding: 10px; border-radius: 12px; background: #f2f8f2; border: 1px solid #cfe8cf; display:none; }
+    .err { color:#b00020; font-size: 14px; margin-top: 8px; }
+    .topbar { display:flex; gap:10px; justify-content: space-between; align-items:center; margin-bottom: 14px; }
+    .linkbtn { background: transparent; border: 1px solid #ddd; }
+    table { width:100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { border-bottom: 1px solid #eee; padding: 10px; text-align:left; vertical-align: top; }
+    th { font-size: 13px; color:#444; }
+    .muted { color:#666; font-size: 13px; }
+    .danger { background:#fff5f5; border: 1px solid #ffd2d2; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <h1>Get Free Brainrots In SAB</h1>
+      <p class="sub">Fill out the form below. (This demo saves only on <b>your device</b>.)</p>
+    </div>
+    <div>
+      <button class="linkbtn" id="goAdmin">Admin</button>
+    </div>
+  </div>
+
+  <!-- PUBLIC VIEW -->
+  <section id="publicView" class="card">
+    <form id="requestForm" autocomplete="on">
+      <div class="row">
+        <div>
+          <label for="firstName">First name</label>
+          <input id="firstName" name="firstName" autocomplete="given-name" required />
+        </div>
+        <div>
+          <label for="lastName">Last name</label>
+          <input id="lastName" name="lastName" autocomplete="family-name" required />
+        </div>
+      </div>
+
+      <label for="robloxUser">Roblox username</label>
+      <input id="robloxUser" name="robloxUser" required />
+
+      <label for="phone">Phone number</label>
+      <input id="phone" name="phone" inputmode="tel" placeholder="Optional (only if you truly need it)" />
+
+      <label for="brainrot">What brainrot do you want?</label>
+      <textarea id="brainrot" name="brainrot" rows="4" required></textarea>
+
+      <div class="note">
+        Don’t submit passwords, verification codes, or anything sensitive. If you don’t truly need phone numbers, remove that field.
+      </div>
+
+      <div id="publicErr" class="err"></div>
+      <button type="submit">Submit</button>
+      <div id="publicOk" class="ok">Submitted (saved on this device only).</div>
+    </form>
+  </section>
+
+  <!-- ADMIN VIEW -->
+  <section id="adminView" style="display:none;" class="card">
+    <h2 style="margin-top:0;">Admin: Submissions</h2>
+    <p class="muted">
+      This admin view is local-only. It shows submissions stored in <code>localStorage</code> on <b>this browser/device</b>.
+      If you want real multi-user submissions, use a trusted tool (Google Forms) or a proper backend with real auth.
+    </p>
+
+    <div class="row">
+      <div>
+        <label for="adminPassword">Admin password</label>
+        <input id="adminPassword" type="password" placeholder="Set or enter your admin password" />
+        <div class="note">First time: type a password and click “Set Password”. Next time: enter it and click “Unlock”.</div>
+        <div id="adminErr" class="err"></div>
+
+        <button type="button" id="setPwBtn">Set Password</button>
+        <button type="button" id="unlockBtn">Unlock</button>
+        <button type="button" id="lockBtn" class="linkbtn" style="display:none;">Lock</button>
+      </div>
+
+      <div class="card danger" style="padding:14px;">
+        <div style="font-weight:700;">Danger zone</div>
+        <div class="note">Clears all saved submissions on this device.</div>
+        <button type="button" id="clearBtn">Clear all submissions</button>
+      </div>
+    </div>
+
+    <div id="adminContent" style="display:none;">
+      <div style="display:flex; justify-content: space-between; align-items:center; gap:10px; margin-top:14px;">
+        <div class="muted" id="countLabel"></div>
+        <button type="button" id="exportBtn" class="linkbtn">Export JSON</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Created</th>
+            <th>Name</th>
+            <th>Roblox</th>
+            <th>Phone</th>
+            <th>Brainrot wanted</th>
+          </tr>
+        </thead>
+        <tbody id="submissionsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+<script>
+  // ---------- Storage keys ----------
+  const SUB_KEY = "brainrot_submissions_v1";
+  const PW_HASH_KEY = "brainrot_admin_pw_hash_v1";
+
+  // ---------- Utilities ----------
+  const $ = (id) => document.getElementById(id);
+
+  function loadSubs() {
+    try { return JSON.parse(localStorage.getItem(SUB_KEY) || "[]"); }
+    catch { return []; }
+  }
+  function saveSubs(list) {
+    localStorage.setItem(SUB_KEY, JSON.stringify(list));
+  }
+
+  async function sha256Hex(text) {
+    const enc = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest("SHA-256", enc);
+    const bytes = Array.from(new Uint8Array(buf));
+    return bytes.map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  // ---------- View switching ----------
+  function showPublic() {
+    $("publicView").style.display = "";
+    $("adminView").style.display = "none";
+  }
+  function showAdmin() {
+    $("publicView").style.display = "none";
+    $("adminView").style.display = "";
+  }
+
+  $("goAdmin").addEventListener("click", () => {
+    showAdmin();
+    $("adminErr").textContent = "";
+  });
+
+  // ---------- Public form ----------
+  const form = $("requestForm");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    $("publicErr").textContent = "";
+    $("publicOk").style.display = "none";
+
+    const data = Object.fromEntries(new FormData(form).entries());
+    const firstName = (data.firstName || "").trim();
+    const lastName = (data.lastName || "").trim();
+    const robloxUsername = (data.robloxUser || "").trim();
+    const phone = (data.phone || "").trim();
+    const brainrotWanted = (data.brainrot || "").trim();
+
+    if (!firstName || !lastName || !robloxUsername || !brainrotWanted) {
+      $("publicErr").textContent = "Please fill out all required fields.";
+      return;
+    }
+
+    const subs = loadSubs();
+    subs.unshift({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      firstName,
+      lastName,
+      robloxUsername,
+      phone,
+      brainrotWanted
+    });
+    saveSubs(subs);
+
+    $("publicOk").style.display = "block";
+    form.reset();
+  });
+
+  // ---------- Admin auth (local-only) ----------
+  function setLockedUI(locked) {
+    $("adminContent").style.display = locked ? "none" : "";
+    $("lockBtn").style.display = locked ? "none" : "";
+  }
+
+  async function setPassword() {
+    const pw = $("adminPassword").value || "";
+    $("adminErr").textContent = "";
+
+    if (pw.length < 8) {
+      $("adminErr").textContent = "Use a longer password (8+ characters).";
+      return;
+    }
+    const hash = await sha256Hex(pw);
+    localStorage.setItem(PW_HASH_KEY, hash);
+    $("adminPassword").value = "";
+    $("adminErr").textContent = "Password set for this device/browser.";
+  }
+
+  async function unlock() {
+    const pwHash = localStorage.getItem(PW_HASH_KEY);
+    $("adminErr").textContent = "";
+
+    if (!pwHash) {
+      $("adminErr").textContent = "No password set yet. Enter one and click “Set Password”.";
+      return;
+    }
+    const pw = $("adminPassword").value || "";
+    const hash = await sha256Hex(pw);
+
+    if (hash !== pwHash) {
+      $("adminErr").textContent = "Wrong password.";
+      setLockedUI(true);
+      return;
+    }
+
+    $("adminPassword").value = "";
+    setLockedUI(false);
+    renderTable();
+  }
+
+  function lock() {
+    setLockedUI(true);
+    $("adminErr").textContent = "Locked.";
+  }
+
+  function renderTable() {
+    const subs = loadSubs();
+    $("countLabel").textContent = `Total submissions on this device: ${subs.length}`;
+    const tb = $("submissionsBody");
+    tb.innerHTML = "";
+
+    for (const s of subs) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(s.id)}</td>
+        <td>${escapeHtml(new Date(s.createdAt).toLocaleString())}</td>
+        <td>${escapeHtml(s.firstName)} ${escapeHtml(s.lastName)}</td>
+        <td>${escapeHtml(s.robloxUsername)}</td>
+        <td>${escapeHtml(s.phone || "")}</td>
+        <td>${escapeHtml(s.brainrotWanted)}</td>
+      `;
+      tb.appendChild(tr);
+    }
+  }
+
+  $("setPwBtn").addEventListener("click", setPassword);
+  $("unlockBtn").addEventListener("click", unlock);
+  $("lockBtn").addEventListener("click", lock);
+
+  $("clearBtn").addEventListener("click", () => {
+    if (!confirm("Clear all saved submissions on this device?")) return;
+    localStorage.removeItem(SUB_KEY);
+    renderTable();
+    alert("Cleared.");
+  });
+
+  $("exportBtn").addEventListener("click", () => {
+    const data = JSON.stringify(loadSubs(), null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "submissions.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Start locked
+  setLockedUI(true);
+</script>
+</body>
+</html>
